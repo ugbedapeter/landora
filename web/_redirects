@@ -1,0 +1,4 @@
+# Netlify: serve the Flutter app for every path, so deep links and page
+# reloads (e.g. /explore, /property/lek-001) open the app instead of a 404.
+# Real files (main.dart.js, assets, icons) are still served as they are.
+/*    /index.html    200
