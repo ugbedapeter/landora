@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/admin/presentation/admin_shell.dart';
+import '../../features/admin/presentation/screens/admin_announcements_screen.dart';
 import '../../features/admin/presentation/screens/admin_config_screens.dart';
 import '../../features/admin/presentation/screens/admin_overview_screen.dart';
 import '../../features/admin/presentation/screens/admin_people_screens.dart';
@@ -52,6 +53,7 @@ import '../../features/info/presentation/screens/contact_screen.dart';
 import '../../features/info/presentation/screens/help_centre_screen.dart';
 import '../../features/info/presentation/screens/legal_screens.dart';
 import '../../features/info/presentation/screens/safety_tips_screen.dart';
+import '../../features/notifications/presentation/screens/unsubscribe_screen.dart';
 import '../../features/reports/presentation/screens/admin_content_reports_screen.dart';
 
 /// Rebuilds redirects whenever auth state changes.
@@ -283,6 +285,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: RouteNames.privacy,
         builder: (_, _) => const PrivacyScreen(),
       ),
+      // From email footers; works signed out.
+      GoRoute(
+        path: RoutePaths.unsubscribe,
+        name: RouteNames.unsubscribe,
+        builder: (_, state) =>
+            UnsubscribeScreen(token: state.uri.queryParameters['u']),
+      ),
 
       // Agent workspace (guarded: agents only).
       ShellRoute(
@@ -430,6 +439,11 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
             path: RoutePaths.adminAds,
             name: RouteNames.adminAds,
             builder: (_, _) => const AdminAdsScreen(),
+          ),
+          GoRoute(
+            path: RoutePaths.adminAnnouncements,
+            name: RouteNames.adminAnnouncements,
+            builder: (_, _) => const AdminAnnouncementsScreen(),
           ),
           GoRoute(
             path: RoutePaths.adminPaidRequests,

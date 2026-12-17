@@ -24,6 +24,7 @@ import '../../../authentication/providers/auth_providers.dart';
 import '../../../inspections/providers/inspection_providers.dart';
 import '../../../messaging/providers/messaging_providers.dart';
 import '../../../notifications/presentation/widgets/notification_bell.dart';
+import '../../../notifications/providers/push_providers.dart';
 import '../../../favourites/providers/favourites_providers.dart';
 import '../../../../core/widgets/theme_selector.dart';
 import '../widgets/account_widgets.dart';
@@ -133,6 +134,8 @@ class AccountScreen extends ConsumerWidget {
 Future<void> signOut(BuildContext context, WidgetRef ref) async {
   if (!await confirmSignOut(context) || !context.mounted) return;
   try {
+    // While still signed in, so the account can unlink this phone.
+    await ref.read(pushControllerProvider)?.forgetDevice();
     await ref.read(authRepositoryProvider).signOut();
     if (context.mounted) context.goNamed(RouteNames.home);
   } catch (e) {

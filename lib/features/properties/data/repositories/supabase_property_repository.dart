@@ -61,6 +61,7 @@ class SupabasePropertyRepository implements PropertyRepository {
     if (query.category case final c?) q = q.eq('category', c.name);
     if (query.state case final s?) q = q.ilike('state', s);
     if (query.city case final c?) q = q.ilike('city', c);
+    if (query.lga case final l?) q = q.ilike('lga', l);
     if (query.minPrice case final v?) q = q.gte('price', v);
     if (query.maxPrice case final v?) q = q.lte('price', v);
     if (query.minBedrooms case final v?) q = q.gte('bedrooms', v);

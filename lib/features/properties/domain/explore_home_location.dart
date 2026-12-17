@@ -24,6 +24,8 @@ abstract final class ExploreHomeLocation {
     if (user == null || !user.hasLocation) return false;
     bool same(String? a, String? b) =>
         (a ?? '').trim().toLowerCase() == (b ?? '').trim().toLowerCase();
-    return same(query.state, user.state) && same(query.city, user.city);
+    return query.lga == null &&
+        same(query.state, user.state) &&
+        same(query.city, user.city);
   }
 }

@@ -680,6 +680,76 @@ class DemoAdminRepository implements AdminRepository {
     _store.emit(DemoTable.settings);
     return _store.settings;
   }
+
+  @override
+  Future<AnnouncementResult> sendAnnouncement({
+    required AnnouncementAudience audience,
+    required String title,
+    required String body,
+    AnnouncementLink link = AnnouncementLink.none,
+  }) async {
+    await _admin();
+    final errors = AdminValidator.announcementErrors(
+      audience: audience,
+      title: title,
+      body: body,
+      link: link,
+    );
+    if (errors.isNotEmpty) throw ValidationFailure(errors.first);
+    final t = title.trim();
+    final b = body.trim();
+    final now = _clock();
+    final recent = _store.announcementLog.any(
+      (e) =>
+          e['audience'] == audience.name &&
+          e['title'] == t &&
+          now.difference(DateTime.parse(e['sent_at']! as String)) <
+              const Duration(minutes: 10),
+    );
+    if (recent) {
+      throw const ValidationFailure(
+        'This announcement was sent to them a few minutes ago.',
+      );
+    }
+    final roles = switch (audience) {
+      AnnouncementAudience.everyone => {UserRole.customer, UserRole.agent},
+      AnnouncementAudience.customers => {UserRole.customer},
+      AnnouncementAudience.agents => {UserRole.agent},
+    };
+    final targets = _store.accounts.values
+        .where((u) => roles.contains(u.role) && !u.isSuspended)
+        .toList();
+    for (final u in targets) {
+      _store.notify(
+        u.id,
+        NotificationType.system,
+        t,
+        body: b,
+        route: link.route,
+      );
+    }
+    // The demo has no phones registered for pushes.
+    final result = AnnouncementResult(recipients: targets.length, phones: 0);
+    _store.announcementLog.insert(0, {
+      'audience': audience.name,
+      'title': t,
+      'body': b,
+      'route': link.route,
+      'recipients': result.recipients,
+      'phones': result.phones,
+      'sent_at': now.toIso8601String(),
+    });
+    return result;
+  }
+
+  @override
+  Future<List<Announcement>> announcements() async {
+    await _admin();
+    return [
+      for (final e in _store.announcementLog)
+        Announcement.fromLog(e, DateTime.parse(e['sent_at']! as String)),
+    ];
+  }
 }
 
 /// Supabase implementation. Reads and writes rely on the admin policies;
@@ -1087,4 +1157,47 @@ class SupabaseAdminRepository implements AdminRepository {
             .single();
         return PlatformSettings.fromJson(row);
       });
+
+  @override
+  Future<AnnouncementResult> sendAnnouncement({
+    required AnnouncementAudience audience,
+    required String title,
+    required String body,
+    AnnouncementLink link = AnnouncementLink.none,
+  }) => guardSupabase(() async {
+    final errors = AdminValidator.announcementErrors(
+      audience: audience,
+      title: title,
+      body: body,
+      link: link,
+    );
+    if (errors.isNotEmpty) throw ValidationFailure(errors.first);
+    final json = await _client.rpc<Map<String, dynamic>>(
+      'admin_send_announcement',
+      params: {
+        'p_audience': audience.name,
+        'p_title': title.trim(),
+        'p_body': body.trim(),
+        'p_route': link.route,
+      },
+    );
+    return AnnouncementResult.fromJson(json);
+  });
+
+  @override
+  Future<List<Announcement>> announcements() => guardSupabase(() async {
+    final rows = await _client
+        .from('admin_audit_log')
+        .select('details, created_at')
+        .eq('action', 'send_announcement')
+        .order('created_at', ascending: false)
+        .limit(20);
+    return [
+      for (final r in rows)
+        Announcement.fromLog(
+          Map<String, dynamic>.from(r['details'] as Map? ?? const {}),
+          DateTime.parse(r['created_at'] as String).toLocal(),
+        ),
+    ];
+  });
 }

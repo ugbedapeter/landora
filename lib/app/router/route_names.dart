@@ -34,6 +34,7 @@ abstract final class RouteNames {
   static const safetyTips = 'safety-tips';
   static const terms = 'terms';
   static const privacy = 'privacy';
+  static const unsubscribe = 'unsubscribe';
 
   // Agent area.
   static const agentDashboard = 'agent-dashboard';
@@ -54,6 +55,7 @@ abstract final class RouteNames {
   static const adminVerification = 'admin-verification';
   static const adminSubscriptions = 'admin-subscriptions';
   static const adminAds = 'admin-ads';
+  static const adminAnnouncements = 'admin-announcements';
   static const adminPaidRequests = 'admin-paid-requests';
   static const adminContentReports = 'admin-content-reports';
   static const adminReports = 'admin-reports';
@@ -91,6 +93,7 @@ abstract final class RoutePaths {
   static const safetyTips = '/safety';
   static const terms = '/terms';
   static const privacy = '/privacy';
+  static const unsubscribe = '/unsubscribe';
 
   static const agentArea = '/agent';
   static const agentDashboard = '/agent';
@@ -110,6 +113,7 @@ abstract final class RoutePaths {
   static const adminVerification = '/admin/verification';
   static const adminSubscriptions = '/admin/subscriptions';
   static const adminAds = '/admin/ads';
+  static const adminAnnouncements = '/admin/announcements';
   static const adminPaidRequests = '/admin/paid-requests';
   static const adminContentReports = '/admin/flagged';
   static const adminReports = '/admin/reports';

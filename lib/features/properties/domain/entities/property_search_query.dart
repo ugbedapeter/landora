@@ -4,6 +4,7 @@ import '../../../../shared/enums/currency.dart';
 import '../../../../shared/enums/property_category.dart';
 import '../../../../shared/enums/transaction_type.dart';
 import '../../../../shared/models/property.dart';
+import '../../../locations/domain/detected_location.dart';
 
 part 'property_search_query.freezed.dart';
 
@@ -19,6 +20,9 @@ abstract class PropertySearchQuery with _$PropertySearchQuery {
     PropertyCategory? category,
     String? state,
     String? city,
+
+    /// Local government area within [state].
+    String? lga,
     double? minPrice,
     double? maxPrice,
     int? minBedrooms,
@@ -32,7 +36,7 @@ abstract class PropertySearchQuery with _$PropertySearchQuery {
   int get activeFilterCount => [
     transactionType != null,
     category != null,
-    state != null || city != null,
+    state != null || city != null || lga != null,
     minPrice != null || maxPrice != null,
     minBedrooms != null,
     minBathrooms != null,
@@ -46,6 +50,18 @@ abstract class PropertySearchQuery with _$PropertySearchQuery {
   PropertySearchQuery clearFilters() =>
       PropertySearchQuery(keyword: keyword, sort: sort);
 
+  /// Narrows the search to where the device is ("Near me").
+  ///
+  /// Every published listing has an LGA, so the LGA is used when it was
+  /// recognised. Failing that, a known city or area; failing that, the
+  /// whole state. A free-text locality is never used, since it may match
+  /// no listing at all.
+  PropertySearchQuery near(DetectedLocation place) => copyWith(
+    state: place.state,
+    lga: place.lga,
+    city: place.lga == null && place.cityIsKnown ? place.city : null,
+  );
+
   /// Whether [p] satisfies this query. Used by the in-memory backend and
   /// mirrors the Supabase query in `SupabasePropertyRepository`.
   bool matches(Property p) {
@@ -57,6 +73,9 @@ abstract class PropertySearchQuery with _$PropertySearchQuery {
       return false;
     }
     if (city != null && p.city.toLowerCase() != city!.toLowerCase()) {
+      return false;
+    }
+    if (lga != null && (p.lga ?? '').toLowerCase() != lga!.toLowerCase()) {
       return false;
     }
     if (minPrice != null && p.price < minPrice!) return false;
@@ -104,6 +123,7 @@ abstract class PropertySearchQuery with _$PropertySearchQuery {
     if (category != null) 'type': category!.name,
     'state': ?state,
     'city': ?city,
+    'lga': ?lga,
     if (minPrice != null) 'min': minPrice!.round().toString(),
     if (maxPrice != null) 'max': maxPrice!.round().toString(),
     if (minBedrooms != null) 'beds': '$minBedrooms',
@@ -137,6 +157,7 @@ abstract class PropertySearchQuery with _$PropertySearchQuery {
       category: byName(PropertyCategory.values, params['type']),
       state: text('state'),
       city: text('city'),
+      lga: text('lga'),
       minPrice: price('min'),
       maxPrice: price('max'),
       minBedrooms: count('beds'),

@@ -354,10 +354,13 @@ class PropertyFilters extends StatelessWidget {
           FilterSection(
             title: 'Location',
             child: LocationSelector(
-              value: (state: q.state, city: q.city, lga: null),
+              value: (state: q.state, city: q.city, lga: q.lga),
+              showLga: true,
               anyStateLabel: 'Any state',
-              onChanged: (l) =>
-                  onChanged(q.copyWith(state: l.state, city: l.city)),
+              onChanged: (l) => onChanged(
+                q.copyWith(state: l.state, city: l.city, lga: l.lga),
+              ),
+              onLocated: (place) => onChanged(q.near(place)),
             ),
           ),
         ),
@@ -481,8 +484,9 @@ class ActiveFilterChips extends StatelessWidget {
       if (q.state != null)
         (
           q.state == 'FCT' ? 'FCT (Abuja)' : q.state!,
-          q.copyWith(state: null, city: null),
+          q.copyWith(state: null, city: null, lga: null),
         ),
+      if (q.lga != null) ('${q.lga} LGA', q.copyWith(lga: null)),
       if (q.city != null) (q.city!, q.copyWith(city: null)),
       if (q.minPrice != null || q.maxPrice != null)
         (price(), q.copyWith(minPrice: null, maxPrice: null)),

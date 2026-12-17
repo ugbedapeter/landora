@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#7FB89F</color>
+    <!-- Accent colour of push notifications (brand forest green). -->
+    <color name="notification_color">#174B3A</color>
 </resources>

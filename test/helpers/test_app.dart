@@ -6,10 +6,13 @@ import 'package:landora/app/router/app_router.dart';
 import 'package:landora/core/services/local_storage_service.dart';
 import 'package:landora/features/authentication/data/repositories/mock_auth_repository.dart';
 import 'package:landora/features/authentication/providers/auth_providers.dart';
+import 'package:landora/features/locations/data/device_location_service.dart';
 import 'package:landora/shared/data/backend_providers.dart';
 import 'package:landora/shared/data/demo/demo_store.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_device_location.dart';
 
 const phone = Size(390, 844);
 const tablet = Size(820, 1180);
@@ -25,11 +28,14 @@ void setScreenSize(WidgetTester tester, Size size) {
 
 /// Overrides that make every backend instant and in-memory.
 ///
-/// Pass [store] to inspect or prepare demo data from the test.
+/// Pass [store] to inspect or prepare demo data from the test. The
+/// device can't be located unless [location] says otherwise, so location
+/// controls stay hidden and no platform plugin is called.
 Future<List<Override>> testOverrides({
   Map<String, Object> prefs = const {},
   MockAuthRepository? auth,
   DemoStore? store,
+  DeviceLocationService? location,
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final instance = await SharedPreferences.getInstance();
@@ -42,6 +48,9 @@ Future<List<Override>> testOverrides({
     demoStoreProvider.overrideWithValue(
       store ?? DemoStore(latency: Duration.zero),
     ),
+    deviceLocationServiceProvider.overrideWithValue(
+      location ?? FakeDeviceLocationService.unsupported(),
+    ),
   ];
 }
 
@@ -52,6 +61,7 @@ Future<void> pumpLandoraApp(
   bool onboardingSeen = true,
   MockAuthRepository? auth,
   DemoStore? store,
+  DeviceLocationService? deviceLocation,
   List<Override> extra = const [],
 }) async {
   setScreenSize(tester, size);
@@ -59,6 +69,7 @@ Future<void> pumpLandoraApp(
     prefs: {'onboarding_seen': onboardingSeen},
     auth: auth,
     store: store,
+    location: deviceLocation,
   );
   await tester.pumpWidget(
     ProviderScope(
@@ -132,6 +143,7 @@ Future<void> openAt(
   Size size = phone,
   String? signedInAs,
   DemoStore? store,
+  DeviceLocationService? deviceLocation,
   List<Override> extra = const [],
 }) async {
   final auth = MockAuthRepository(latency: Duration.zero);
@@ -148,6 +160,7 @@ Future<void> openAt(
     size: size,
     auth: auth,
     store: store,
+    deviceLocation: deviceLocation,
     extra: extra,
   );
   await passSplash(tester);

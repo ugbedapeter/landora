@@ -908,4 +908,236 @@ select tests.expect_value($$select count(*)::text from public.advert_stats s
   join public.advertisements a on a.id = s.advertisement_id where a.title = 'Future ad'$$, '0',
   'adverts that aren''t live get no views');
 
+-- ---------------------------------------------------------------------------
+-- Email notifications (outbox, preferences, service-role functions)
+-- ---------------------------------------------------------------------------
+-- Fresh users, so earlier suspensions and takedowns don't interfere.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000c3', 'c3@test.ng', '{"full_name":"Customer Three","role":"customer"}'),
+  ('00000000-0000-0000-0000-0000000000a3', 'a3@test.ng', '{"full_name":"Agent Three","role":"agent"}');
+
+select tests.expect_value($$select count(*)::text from public.email_outbox
+  where user_id = '00000000-0000-0000-0000-0000000000c3'$$, '0',
+  'no welcome email before the address is confirmed');
+update auth.users set email_confirmed_at = now() where id = '00000000-0000-0000-0000-0000000000c3';
+update auth.users set email_confirmed_at = now() where id = '00000000-0000-0000-0000-0000000000c3';
+select tests.expect_value($$select count(*)::text from public.email_outbox
+  where user_id = '00000000-0000-0000-0000-0000000000c3' and kind = 'welcome' and category = 'account'$$, '1',
+  'one welcome email once the address is confirmed');
+
+-- Chat: wait 10 minutes, one pending email per conversation.
+insert into public.conversations (id, customer_id, agent_id, customer_name, agent_name, property_title)
+values ('00000000-0000-0000-0000-00000000cc03', '00000000-0000-0000-0000-0000000000c3',
+        '00000000-0000-0000-0000-0000000000a3', 'Customer Three', 'Agent Three', 'Flat in Yaba');
+insert into public.messages (conversation_id, sender_id, body) values
+  ('00000000-0000-0000-0000-00000000cc03', '00000000-0000-0000-0000-0000000000c3', 'Hello'),
+  ('00000000-0000-0000-0000-00000000cc03', '00000000-0000-0000-0000-0000000000c3', 'Is it available?');
+select tests.expect_value($$select count(*)::text from public.email_outbox
+  where user_id = '00000000-0000-0000-0000-0000000000a3' and category = 'messages'
+    and thread = '/chat/00000000-0000-0000-0000-00000000cc03' and status = 'pending'
+    and send_after > now() + interval '9 minutes'$$, '1',
+  'messages wait 10 minutes and share one pending email per conversation');
+
+select tests.expect_value($$select ((public.email_context(id) -> 'chat' ->> 'unread')::int = 2
+    and public.email_context(id) -> 'chat' ->> 'from' = 'Customer Three'
+    and public.email_context(id) ->> 'email' = 'a3@test.ng'
+    and (public.email_context(id) ->> 'enabled')::boolean)::text
+  from public.email_outbox where user_id = '00000000-0000-0000-0000-0000000000a3'
+   and thread = '/chat/00000000-0000-0000-0000-00000000cc03'$$, 'true',
+  'email context has the address, sender and unread count');
+
+-- Categories.
+select public.notify('00000000-0000-0000-0000-0000000000a3', 'listing', 'Your listing is live', 'x', '/agent/listings');
+select public.notify('00000000-0000-0000-0000-0000000000a3', 'listing', 'Promotion approved: pay to go live', 'x', '/agent/promotions');
+select public.notify('00000000-0000-0000-0000-0000000000c3', 'system', 'Advert approved: pay to go live', 'x', '/account/adverts');
+select public.notify('00000000-0000-0000-0000-0000000000c3', 'system', 'Your account has been suspended', 'x', null);
+select public.notify('00000000-0000-0000-0000-0000000000c3', 'system', 'Thanks for your report', 'x', null);
+select tests.expect_value($$select string_agg(category, ',' order by category) from public.email_outbox
+  where kind = 'notification' and notification_id in (select id from public.notifications
+    where user_id in ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000c3')
+      and type in ('listing', 'system'))$$,
+  'account,billing,billing,listings', 'notifications map to email categories; report thanks stay in-app');
+
+-- Preferences: own row only.
+begin;
+set local role authenticated;
+select tests.login('00000000-0000-0000-0000-0000000000c3', 'customer');
+select tests.expect_rows($$insert into public.email_preferences (user_id, messages)
+  values ('00000000-0000-0000-0000-0000000000c3', false)$$, 1, 'users save their own email preferences');
+select tests.expect_error($$insert into public.email_preferences (user_id)
+  values ('00000000-0000-0000-0000-0000000000a3')$$, 'users cannot save someone else''s preferences');
+select tests.expect_rows($$update public.email_preferences set billing = false$$, 1,
+  'users change only their own preferences');
+select tests.expect_error($$select count(*) from public.email_outbox$$, 'users cannot read the email outbox');
+select tests.expect_error($$select * from public.claim_due_emails(10)$$, 'users cannot claim emails');
+select tests.expect_error($$select public.email_context('00000000-0000-0000-0000-000000000000')$$,
+  'users cannot read email contexts');
+select tests.expect_error($$select public.finish_email('00000000-0000-0000-0000-000000000000', 'sent')$$,
+  'users cannot mark emails sent');
+commit;
+
+begin;
+set local role authenticated;
+select tests.login('00000000-0000-0000-0000-0000000000a3', 'agent');
+select tests.expect_value($$select count(*)::text from public.email_preferences$$, '0',
+  'users cannot see other people''s preferences');
+commit;
+
+begin;
+set local role anon;
+select tests.login(null);
+select tests.expect_error($$select count(*) from public.email_preferences$$, 'guests cannot read preferences');
+commit;
+
+select tests.expect_value($$select (public.email_context(id) ->> 'enabled') from public.email_outbox
+  where user_id = '00000000-0000-0000-0000-0000000000c3' and category = 'billing'$$, 'false',
+  'a turned-off category is reported to the sender');
+
+-- Claiming and finishing (as the Edge Function's service role).
+begin;
+set local role service_role;
+-- Claim everything due, including emails from the earlier checks.
+do $$ begin
+  loop
+    exit when not exists (select 1 from public.claim_due_emails(100));
+  end loop;
+end $$;
+select tests.expect_value($$select status from public.email_outbox
+  where thread = '/chat/00000000-0000-0000-0000-00000000cc03'$$, 'pending',
+  'message emails are not due before their wait');
+select tests.expect_value($$select count(*)::text from public.email_outbox
+  where user_id = '00000000-0000-0000-0000-0000000000c3' and status = 'sending'$$, '3',
+  'due emails are claimed (welcome, advert, suspension)');
+select tests.expect_value($$select count(*)::text from public.claim_due_emails(100)
+  where user_id = '00000000-0000-0000-0000-0000000000c3'$$, '0', 'claimed emails are not claimed twice');
+commit;
+
+update public.email_outbox set send_after = now() - interval '1 minute'
+ where thread = '/chat/00000000-0000-0000-0000-00000000cc03';
+begin;
+set local role service_role;
+select count(*) from public.claim_due_emails(100);
+select public.finish_email(id, 'sent', 're_test') from public.email_outbox
+ where thread = '/chat/00000000-0000-0000-0000-00000000cc03';
+select public.finish_email(id, 'retry', null, 'Resend 500') from public.email_outbox
+ where user_id = '00000000-0000-0000-0000-0000000000c3' and kind = 'welcome';
+commit;
+select tests.expect_value($$select status || ':' || provider_id from public.email_outbox
+  where thread = '/chat/00000000-0000-0000-0000-00000000cc03'$$, 'sent:re_test', 'sent emails keep Resend''s id');
+select tests.expect_value($$select (status = 'pending' and send_after > now() and last_error = 'Resend 500')::text
+  from public.email_outbox where user_id = '00000000-0000-0000-0000-0000000000c3' and kind = 'welcome'$$,
+  'true', 'failed sends are retried later');
+
+-- After an email for a conversation, the next one waits an hour.
+insert into public.messages (conversation_id, sender_id, body) values
+  ('00000000-0000-0000-0000-00000000cc03', '00000000-0000-0000-0000-0000000000c3', 'Hello again');
+select tests.expect_value($$select (send_after > now() + interval '50 minutes')::text from public.email_outbox
+  where thread = '/chat/00000000-0000-0000-0000-00000000cc03' and status = 'pending'$$, 'true',
+  'at most one message email per conversation an hour');
+
+-- ---------------------------------------------------------------------------
+-- Push notifications (device tokens, outbox, announcements)
+-- ---------------------------------------------------------------------------
+begin;
+set local role authenticated;
+select tests.login('00000000-0000-0000-0000-0000000000c3', 'customer');
+select public.register_device_token('fcm-token-shared-device', 'android');
+select tests.expect_error($$select public.register_device_token('short', 'android')$$,
+  'malformed device tokens are refused');
+select tests.expect_error($$select public.register_device_token('fcm-token-other-device', 'symbian')$$,
+  'unknown platforms are refused');
+select tests.expect_error($$select count(*) from public.push_outbox$$, 'users cannot read the push outbox');
+select tests.expect_error($$select * from public.claim_due_pushes(10)$$, 'users cannot claim pushes');
+select tests.expect_error($$select public.remove_device_tokens(array['fcm-token-shared-device'])$$,
+  'users cannot remove other devices');
+select tests.expect_error($$select public.admin_send_announcement('everyone', 'Hello everyone', 'Hi')$$,
+  'only admins send announcements');
+commit;
+
+-- Someone else signs in on the same phone: the token moves to them.
+begin;
+set local role authenticated;
+select tests.login('00000000-0000-0000-0000-0000000000a3', 'agent');
+select public.register_device_token('fcm-token-shared-device', 'android');
+commit;
+select tests.expect_value($$select user_id::text from public.device_tokens
+  where token = 'fcm-token-shared-device'$$, '00000000-0000-0000-0000-0000000000a3',
+  'a device token moves to whoever signs in on the device');
+
+begin;
+set local role anon;
+select tests.login(null);
+select tests.expect_error($$select public.register_device_token('fcm-token-guest-device', 'android')$$,
+  'guests cannot register devices');
+commit;
+
+-- Pushes are queued only for users with a device.
+select public.notify('00000000-0000-0000-0000-0000000000a3', 'inspection', 'Push check', 'x', '/agent/inspections');
+select public.notify('00000000-0000-0000-0000-0000000000c3', 'inspection', 'Push check', 'x', '/account/inspections');
+select tests.expect_value($$select string_agg(o.user_id::text, ',') from public.push_outbox o
+  join public.notifications n on n.id = o.notification_id where n.title = 'Push check'$$,
+  '00000000-0000-0000-0000-0000000000a3', 'pushes are queued only for users with a registered device');
+
+-- Claiming, contexts and results (as the Edge Function's service role).
+begin;
+set local role service_role;
+create temp table claimed_pushes on commit drop as select id from public.claim_due_pushes(100);
+select tests.expect_value($$select (c -> 'tokens' ->> 0) || ':' || (c -> 'notification' ->> 'route')
+  from jsonb_array_elements(public.push_contexts(array(select id from claimed_pushes))) c
+  where c -> 'notification' ->> 'title' = 'Push check'$$,
+  'fcm-token-shared-device:/agent/inspections', 'claimed pushes come with the devices and the route');
+select tests.expect_value($$select count(*)::text from public.claim_due_pushes(100)$$, '0',
+  'claimed pushes are not claimed twice');
+select public.finish_pushes(coalesce(jsonb_agg(jsonb_build_object(
+         'id', id, 'result', 'retry', 'delivered', 0, 'error', 'FCM 503')), '[]'))
+  from claimed_pushes;
+commit;
+select tests.expect_value($$select (o.status = 'pending' and o.send_after > now() and o.last_error = 'FCM 503')::text
+  from public.push_outbox o join public.notifications n on n.id = o.notification_id
+  where n.title = 'Push check'$$, 'true', 'failed pushes are retried later');
+
+-- Announcements.
+begin;
+set local role authenticated;
+select tests.login('00000000-0000-0000-0000-0000000000ad', 'admin');
+select tests.expect_error($$select public.admin_send_announcement('admins', 'Hello there', 'Hi')$$,
+  'announcements need a known audience');
+select tests.expect_error($$select public.admin_send_announcement('agents', 'Hi', 'Too short a title')$$,
+  'announcement titles need 3 characters');
+select tests.expect_error($$select public.admin_send_announcement('agents', 'Hello there', 'Hi', 'https://evil.example')$$,
+  'announcement links must be app pages');
+create temp table announced on commit drop as
+  select public.admin_send_announcement('agents', 'Agents push check', 'New tools for agents.', '/agent') as r;
+select tests.expect_error($$select public.admin_send_announcement('agents', 'Agents push check', 'Again')$$,
+  'the same announcement cannot be sent twice in a row');
+select tests.expect_value($$select ((r ->> 'recipients')::int = (select count(*) from public.notifications
+    where title = 'Agents push check') and (r ->> 'phones')::int >= 1)::text from announced$$,
+  'true', 'announcements report how many people and phones they reached');
+commit;
+select tests.expect_value($$select string_agg(distinct p.role::text, ',') from public.notifications n
+  join public.profiles p on p.id = n.user_id where n.title = 'Agents push check'$$, 'agent',
+  'announcements reach only the chosen group');
+select tests.expect_value($$select (count(*) filter (where n.type = 'system' and n.route = '/agent'))::text
+  from public.notifications n where n.user_id = '00000000-0000-0000-0000-0000000000a3'
+   and n.title = 'Agents push check'$$, '1', 'agents get the announcement in their notifications');
+select tests.expect_value($$select count(*)::text from public.email_outbox e
+  join public.notifications n on n.id = e.notification_id where n.title = 'Agents push check'$$, '0',
+  'announcements are not emailed');
+select tests.expect_value($$select count(*)::text from public.push_outbox o
+  join public.notifications n on n.id = o.notification_id
+  where n.title = 'Agents push check' and o.user_id = '00000000-0000-0000-0000-0000000000a3'$$, '1',
+  'announcements are pushed to phones');
+select tests.expect_value($$select count(*)::text from public.admin_audit_log
+  where action = 'send_announcement' and details ->> 'title' = 'Agents push check'$$, '1',
+  'announcements are recorded in the audit log');
+
+-- Sign-out removes the device.
+begin;
+set local role authenticated;
+select tests.login('00000000-0000-0000-0000-0000000000a3', 'agent');
+select public.unregister_device_token('fcm-token-shared-device');
+commit;
+select tests.expect_value($$select count(*)::text from public.device_tokens
+  where token = 'fcm-token-shared-device'$$, '0', 'signing out removes the device');
+
 select 'RLS checks passed' as result;

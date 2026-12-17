@@ -67,6 +67,12 @@ const adminSections = [
     RoutePaths.adminAds,
   ),
   AdminSection(
+    'Announcements',
+    Icons.notifications_active_outlined,
+    RouteNames.adminAnnouncements,
+    RoutePaths.adminAnnouncements,
+  ),
+  AdminSection(
     'Paid requests',
     Icons.payments_outlined,
     RouteNames.adminPaidRequests,

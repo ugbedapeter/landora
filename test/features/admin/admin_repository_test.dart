@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:landora/core/errors/failure.dart';
 import 'package:landora/features/admin/data/admin_repositories.dart';
+import 'package:landora/features/admin/domain/admin_entities.dart';
 import 'package:landora/features/admin/domain/admin_repository.dart';
 import 'package:landora/features/authentication/data/repositories/mock_auth_repository.dart';
 import 'package:landora/shared/data/demo/demo_store.dart';
@@ -62,6 +63,12 @@ void main() {
       'delete ad': (r) => r.deleteAd('x'),
       'settings': (r) => r.settings(),
       'save settings': (r) => r.saveSettings(const PlatformSettings()),
+      'send announcement': (r) => r.sendAnnouncement(
+        audience: AnnouncementAudience.everyone,
+        title: 'Hello everyone',
+        body: 'A message',
+      ),
+      'announcements': (r) => r.announcements(),
     };
 
     for (final who in <String, AppUser?>{

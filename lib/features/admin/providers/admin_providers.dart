@@ -91,3 +91,8 @@ final adminAdsProvider = FutureProvider.autoDispose<List<Advertisement>>(
 final adminSettingsProvider = FutureProvider.autoDispose<PlatformSettings>(
   (ref) => ref.watch(adminRepositoryProvider).settings(),
 );
+
+final adminAnnouncementsProvider =
+    FutureProvider.autoDispose<List<Announcement>>(
+      (ref) => ref.watch(adminRepositoryProvider).announcements(),
+    );

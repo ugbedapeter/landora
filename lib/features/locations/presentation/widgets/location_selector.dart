@@ -5,6 +5,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../data/repositories/location_repository.dart';
+import '../../domain/detected_location.dart';
+import 'use_my_location.dart';
 
 /// A chosen location. Changing the state clears the city and LGA.
 typedef LocationSelection = ({String? state, String? city, String? lga});
@@ -158,12 +160,22 @@ class CityField extends ConsumerStatefulWidget {
 }
 
 class _CityFieldState extends ConsumerState<CityField> {
-  late final _controller = TextEditingController(text: widget.value ?? '');
+  late var _controller = TextEditingController(text: widget.value ?? '');
   final _focus = FocusNode();
 
   @override
   void didUpdateWidget(CityField oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.state != widget.state) {
+      // The autocomplete is rebuilt for the new state (see its key). It
+      // works out its options on the controller's first change, which a
+      // fresh controller gets as soon as the field is tapped, so the new
+      // state's cities show without typing.
+      final old = _controller;
+      _controller = TextEditingController(text: widget.value ?? '');
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+      return;
+    }
     final v = widget.value ?? '';
     if (v != _controller.text && !_focus.hasFocus) _controller.text = v;
   }
@@ -187,6 +199,9 @@ class _CityFieldState extends ConsumerState<CityField> {
       label: widget.label,
       overline: widget.overlineLabel,
       child: RawAutocomplete<({String city, String state})>(
+        // Options are only rebuilt when the text changes, so a new state
+        // needs a fresh autocomplete to list its own cities.
+        key: ValueKey(widget.state),
         textEditingController: _controller,
         focusNode: _focus,
         displayStringForOption: (o) => o.city,
@@ -259,6 +274,9 @@ class _CityFieldState extends ConsumerState<CityField> {
 
 /// State → city (→ LGA) picker built on [LocationRepository], so no widget
 /// embeds its own location lists.
+///
+/// On phones it also offers "Use my current location", which fills the
+/// fields from the device's location (see [onLocated]).
 class LocationSelector extends StatelessWidget {
   const LocationSelector({
     super.key,
@@ -268,6 +286,8 @@ class LocationSelector extends StatelessWidget {
     this.anyStateLabel,
     this.errors = const {},
     this.stacked = true,
+    this.showUseMyLocation = true,
+    this.onLocated,
   });
 
   final LocationSelection value;
@@ -283,8 +303,22 @@ class LocationSelector extends StatelessWidget {
   /// Stack fields vertically; otherwise lay out two per row when wide.
   final bool stacked;
 
+  /// Offer "Use my current location" (where the device can be located).
+  final bool showUseMyLocation;
+
+  /// Applies a device location. By default it fills the state, LGA and
+  /// city, keeping an unlisted area as typed text.
+  final ValueChanged<DetectedLocation>? onLocated;
+
   @override
   Widget build(BuildContext context) {
+    final locate = showUseMyLocation
+        ? UseMyLocationButton(
+            onLocated:
+                onLocated ??
+                (d) => onChanged((state: d.state, city: d.city, lga: d.lga)),
+          )
+        : null;
     final state = StateDropdown(
       value: value.state,
       anyLabel: anyStateLabel,
@@ -311,6 +345,7 @@ class LocationSelector extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          ?locate,
           state,
           const SizedBox(height: AppSpacing.lg),
           if (showLga) ...[lga, const SizedBox(height: AppSpacing.lg)],
@@ -319,7 +354,9 @@ class LocationSelector extends StatelessWidget {
       );
     }
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        ?locate,
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

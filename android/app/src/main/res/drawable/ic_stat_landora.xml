@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon for push notifications: the Landora house as a white
+     silhouette (Android tints it; colour icons show as a blank square). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFF">
+    <!-- Roof with chimney -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,2.6L1.6,11.2L3,12.9L12,5.5L21,12.9L22.4,11.2L19,8.4V4H16.6V6.4Z" />
+    <!-- Walls with a door -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M5,12.2V21.4H19V12.2L12,6.5ZM10.4,21.4V15.6H13.6V21.4Z"
+        android:fillType="evenOdd" />
+</vector>

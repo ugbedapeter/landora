@@ -22,6 +22,7 @@ import '../../../../shared/enums/transaction_type.dart';
 import '../../../../shared/extensions/context_extensions.dart';
 import '../../../../shared/models/property.dart';
 import '../../../authentication/providers/auth_providers.dart';
+import '../../../locations/presentation/widgets/use_my_location.dart';
 import '../../domain/explore_home_location.dart';
 import '../../domain/entities/property_search_query.dart';
 import '../../providers/property_providers.dart';
@@ -37,7 +38,7 @@ String listingHeadline(PropertySearchQuery q) {
       q.category == PropertyCategory.shortlet ? '' : ' for short let',
     final t => ' ${t.label.toLowerCase()}',
   };
-  final place = q.city ?? (q.state == 'FCT' ? 'FCT (Abuja)' : q.state);
+  final place = q.city ?? q.lga ?? (q.state == 'FCT' ? 'FCT (Abuja)' : q.state);
   return '$what$how${place == null ? '' : ' in $place'}';
 }
 
@@ -271,7 +272,8 @@ class _PropertyListingScreenState extends ConsumerState<PropertyListingScreen>
           SliverToBoxAdapter(
             child: _NearYouBanner(
               query: _query,
-              onShowAll: () => _apply(_query.copyWith(state: null, city: null)),
+              onShowAll: () =>
+                  _apply(_query.copyWith(state: null, city: null, lga: null)),
             ),
           ),
           const SliverToBoxAdapter(
@@ -708,10 +710,20 @@ class _Toolbar extends StatelessWidget {
       height: 40,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: PropertyCategory.values.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+        itemCount: PropertyCategory.values.length + 2,
+        // The "Near me" chip hides itself where the device can't be
+        // located; no gap is left for it then.
+        separatorBuilder: (_, i) => i == 0
+            ? const SizedBox.shrink()
+            : const SizedBox(width: AppSpacing.sm),
         itemBuilder: (context, i) {
-          final c = i == 0 ? null : PropertyCategory.values[i - 1];
+          if (i == 0) {
+            return NearMeChip(
+              padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+              onLocated: (place) => onChanged(query.near(place)),
+            );
+          }
+          final c = i == 1 ? null : PropertyCategory.values[i - 2];
           return Reveal(
             delay: Duration(milliseconds: 160 + 45 * i),
             offset: const Offset(24, 0),

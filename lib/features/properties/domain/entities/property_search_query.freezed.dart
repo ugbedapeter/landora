@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PropertySearchQuery {
 
- String get keyword; TransactionType? get transactionType; PropertyCategory? get category; String? get state; String? get city; double? get minPrice; double? get maxPrice; int? get minBedrooms; int? get minBathrooms; bool get verifiedOnly; bool get negotiableOnly; PropertySort get sort;
+ String get keyword; TransactionType? get transactionType; PropertyCategory? get category; String? get state; String? get city;/// Local government area within [state].
+ String? get lga; double? get minPrice; double? get maxPrice; int? get minBedrooms; int? get minBathrooms; bool get verifiedOnly; bool get negotiableOnly; PropertySort get sort;
 /// Create a copy of PropertySearchQuery
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +28,20 @@ $PropertySearchQueryCopyWith<PropertySearchQuery> get copyWith => _$PropertySear
 @override
 bool operator ==(Object other) {
   final _this = this as PropertySearchQuery;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PropertySearchQuery&&(identical(other.keyword, _this.keyword) || other.keyword == _this.keyword)&&(identical(other.transactionType, _this.transactionType) || other.transactionType == _this.transactionType)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.minPrice, _this.minPrice) || other.minPrice == _this.minPrice)&&(identical(other.maxPrice, _this.maxPrice) || other.maxPrice == _this.maxPrice)&&(identical(other.minBedrooms, _this.minBedrooms) || other.minBedrooms == _this.minBedrooms)&&(identical(other.minBathrooms, _this.minBathrooms) || other.minBathrooms == _this.minBathrooms)&&(identical(other.verifiedOnly, _this.verifiedOnly) || other.verifiedOnly == _this.verifiedOnly)&&(identical(other.negotiableOnly, _this.negotiableOnly) || other.negotiableOnly == _this.negotiableOnly)&&(identical(other.sort, _this.sort) || other.sort == _this.sort));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PropertySearchQuery&&(identical(other.keyword, _this.keyword) || other.keyword == _this.keyword)&&(identical(other.transactionType, _this.transactionType) || other.transactionType == _this.transactionType)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.lga, _this.lga) || other.lga == _this.lga)&&(identical(other.minPrice, _this.minPrice) || other.minPrice == _this.minPrice)&&(identical(other.maxPrice, _this.maxPrice) || other.maxPrice == _this.maxPrice)&&(identical(other.minBedrooms, _this.minBedrooms) || other.minBedrooms == _this.minBedrooms)&&(identical(other.minBathrooms, _this.minBathrooms) || other.minBathrooms == _this.minBathrooms)&&(identical(other.verifiedOnly, _this.verifiedOnly) || other.verifiedOnly == _this.verifiedOnly)&&(identical(other.negotiableOnly, _this.negotiableOnly) || other.negotiableOnly == _this.negotiableOnly)&&(identical(other.sort, _this.sort) || other.sort == _this.sort));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PropertySearchQuery;
-  return Object.hash(runtimeType,_this.keyword,_this.transactionType,_this.category,_this.state,_this.city,_this.minPrice,_this.maxPrice,_this.minBedrooms,_this.minBathrooms,_this.verifiedOnly,_this.negotiableOnly,_this.sort);
+  return Object.hash(runtimeType,_this.keyword,_this.transactionType,_this.category,_this.state,_this.city,_this.lga,_this.minPrice,_this.maxPrice,_this.minBedrooms,_this.minBathrooms,_this.verifiedOnly,_this.negotiableOnly,_this.sort);
 }
 
 @override
 String toString() {
   final _this = this as PropertySearchQuery;
-  return 'PropertySearchQuery(keyword: ${_this.keyword}, transactionType: ${_this.transactionType}, category: ${_this.category}, state: ${_this.state}, city: ${_this.city}, minPrice: ${_this.minPrice}, maxPrice: ${_this.maxPrice}, minBedrooms: ${_this.minBedrooms}, minBathrooms: ${_this.minBathrooms}, verifiedOnly: ${_this.verifiedOnly}, negotiableOnly: ${_this.negotiableOnly}, sort: ${_this.sort})';
+  return 'PropertySearchQuery(keyword: ${_this.keyword}, transactionType: ${_this.transactionType}, category: ${_this.category}, state: ${_this.state}, city: ${_this.city}, lga: ${_this.lga}, minPrice: ${_this.minPrice}, maxPrice: ${_this.maxPrice}, minBedrooms: ${_this.minBedrooms}, minBathrooms: ${_this.minBathrooms}, verifiedOnly: ${_this.verifiedOnly}, negotiableOnly: ${_this.negotiableOnly}, sort: ${_this.sort})';
 }
 
 
@@ -51,7 +52,7 @@ abstract mixin class $PropertySearchQueryCopyWith<$Res>  {
   factory $PropertySearchQueryCopyWith(PropertySearchQuery value, $Res Function(PropertySearchQuery) _then) = _$PropertySearchQueryCopyWithImpl;
 @useResult
 $Res call({
- String keyword, TransactionType? transactionType, PropertyCategory? category, String? state, String? city, double? minPrice, double? maxPrice, int? minBedrooms, int? minBathrooms, bool verifiedOnly, bool negotiableOnly, PropertySort sort
+ String keyword, TransactionType? transactionType, PropertyCategory? category, String? state, String? city, String? lga, double? minPrice, double? maxPrice, int? minBedrooms, int? minBathrooms, bool verifiedOnly, bool negotiableOnly, PropertySort sort
 });
 
 
@@ -68,13 +69,14 @@ class _$PropertySearchQueryCopyWithImpl<$Res>
 
 /// Create a copy of PropertySearchQuery
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? keyword = null,Object? transactionType = freezed,Object? category = freezed,Object? state = freezed,Object? city = freezed,Object? minPrice = freezed,Object? maxPrice = freezed,Object? minBedrooms = freezed,Object? minBathrooms = freezed,Object? verifiedOnly = null,Object? negotiableOnly = null,Object? sort = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? keyword = null,Object? transactionType = freezed,Object? category = freezed,Object? state = freezed,Object? city = freezed,Object? lga = freezed,Object? minPrice = freezed,Object? maxPrice = freezed,Object? minBedrooms = freezed,Object? minBathrooms = freezed,Object? verifiedOnly = null,Object? negotiableOnly = null,Object? sort = null,}) {
   return _then(PropertySearchQuery(
 keyword: null == keyword ? _self.keyword : keyword // ignore: cast_nullable_to_non_nullable
 as String,transactionType: freezed == transactionType ? _self.transactionType : transactionType // ignore: cast_nullable_to_non_nullable
 as TransactionType?,category: freezed == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as PropertyCategory?,state: freezed == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
 as String?,city: freezed == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
+as String?,lga: freezed == lga ? _self.lga : lga // ignore: cast_nullable_to_non_nullable
 as String?,minPrice: freezed == minPrice ? _self.minPrice : minPrice // ignore: cast_nullable_to_non_nullable
 as double?,maxPrice: freezed == maxPrice ? _self.maxPrice : maxPrice // ignore: cast_nullable_to_non_nullable
 as double?,minBedrooms: freezed == minBedrooms ? _self.minBedrooms : minBedrooms // ignore: cast_nullable_to_non_nullable
@@ -167,10 +169,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String keyword,  TransactionType? transactionType,  PropertyCategory? category,  String? state,  String? city,  double? minPrice,  double? maxPrice,  int? minBedrooms,  int? minBathrooms,  bool verifiedOnly,  bool negotiableOnly,  PropertySort sort)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String keyword,  TransactionType? transactionType,  PropertyCategory? category,  String? state,  String? city,  String? lga,  double? minPrice,  double? maxPrice,  int? minBedrooms,  int? minBathrooms,  bool verifiedOnly,  bool negotiableOnly,  PropertySort sort)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PropertySearchQuery() when $default != null:
-return $default(_that.keyword,_that.transactionType,_that.category,_that.state,_that.city,_that.minPrice,_that.maxPrice,_that.minBedrooms,_that.minBathrooms,_that.verifiedOnly,_that.negotiableOnly,_that.sort);case _:
+return $default(_that.keyword,_that.transactionType,_that.category,_that.state,_that.city,_that.lga,_that.minPrice,_that.maxPrice,_that.minBedrooms,_that.minBathrooms,_that.verifiedOnly,_that.negotiableOnly,_that.sort);case _:
   return orElse();
 
 }
@@ -188,10 +190,10 @@ return $default(_that.keyword,_that.transactionType,_that.category,_that.state,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String keyword,  TransactionType? transactionType,  PropertyCategory? category,  String? state,  String? city,  double? minPrice,  double? maxPrice,  int? minBedrooms,  int? minBathrooms,  bool verifiedOnly,  bool negotiableOnly,  PropertySort sort)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String keyword,  TransactionType? transactionType,  PropertyCategory? category,  String? state,  String? city,  String? lga,  double? minPrice,  double? maxPrice,  int? minBedrooms,  int? minBathrooms,  bool verifiedOnly,  bool negotiableOnly,  PropertySort sort)  $default,) {final _that = this;
 switch (_that) {
 case _PropertySearchQuery():
-return $default(_that.keyword,_that.transactionType,_that.category,_that.state,_that.city,_that.minPrice,_that.maxPrice,_that.minBedrooms,_that.minBathrooms,_that.verifiedOnly,_that.negotiableOnly,_that.sort);case _:
+return $default(_that.keyword,_that.transactionType,_that.category,_that.state,_that.city,_that.lga,_that.minPrice,_that.maxPrice,_that.minBedrooms,_that.minBathrooms,_that.verifiedOnly,_that.negotiableOnly,_that.sort);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -208,10 +210,10 @@ return $default(_that.keyword,_that.transactionType,_that.category,_that.state,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String keyword,  TransactionType? transactionType,  PropertyCategory? category,  String? state,  String? city,  double? minPrice,  double? maxPrice,  int? minBedrooms,  int? minBathrooms,  bool verifiedOnly,  bool negotiableOnly,  PropertySort sort)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String keyword,  TransactionType? transactionType,  PropertyCategory? category,  String? state,  String? city,  String? lga,  double? minPrice,  double? maxPrice,  int? minBedrooms,  int? minBathrooms,  bool verifiedOnly,  bool negotiableOnly,  PropertySort sort)?  $default,) {final _that = this;
 switch (_that) {
 case _PropertySearchQuery() when $default != null:
-return $default(_that.keyword,_that.transactionType,_that.category,_that.state,_that.city,_that.minPrice,_that.maxPrice,_that.minBedrooms,_that.minBathrooms,_that.verifiedOnly,_that.negotiableOnly,_that.sort);case _:
+return $default(_that.keyword,_that.transactionType,_that.category,_that.state,_that.city,_that.lga,_that.minPrice,_that.maxPrice,_that.minBedrooms,_that.minBathrooms,_that.verifiedOnly,_that.negotiableOnly,_that.sort);case _:
   return null;
 
 }
@@ -223,7 +225,7 @@ return $default(_that.keyword,_that.transactionType,_that.category,_that.state,_
 
 
 class _PropertySearchQuery extends PropertySearchQuery {
-  const _PropertySearchQuery({this.keyword = '', this.transactionType, this.category, this.state, this.city, this.minPrice, this.maxPrice, this.minBedrooms, this.minBathrooms, this.verifiedOnly = false, this.negotiableOnly = false, this.sort = PropertySort.recommended}): super._();
+  const _PropertySearchQuery({this.keyword = '', this.transactionType, this.category, this.state, this.city, this.lga, this.minPrice, this.maxPrice, this.minBedrooms, this.minBathrooms, this.verifiedOnly = false, this.negotiableOnly = false, this.sort = PropertySort.recommended}): super._();
   
 
 @override@JsonKey() final  String keyword;
@@ -231,6 +233,8 @@ class _PropertySearchQuery extends PropertySearchQuery {
 @override final  PropertyCategory? category;
 @override final  String? state;
 @override final  String? city;
+/// Local government area within [state].
+@override final  String? lga;
 @override final  double? minPrice;
 @override final  double? maxPrice;
 @override final  int? minBedrooms;
@@ -249,18 +253,18 @@ _$PropertySearchQueryCopyWith<_PropertySearchQuery> get copyWith => __$PropertyS
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PropertySearchQuery&&(identical(other.keyword, keyword) || other.keyword == keyword)&&(identical(other.transactionType, transactionType) || other.transactionType == transactionType)&&(identical(other.category, category) || other.category == category)&&(identical(other.state, state) || other.state == state)&&(identical(other.city, city) || other.city == city)&&(identical(other.minPrice, minPrice) || other.minPrice == minPrice)&&(identical(other.maxPrice, maxPrice) || other.maxPrice == maxPrice)&&(identical(other.minBedrooms, minBedrooms) || other.minBedrooms == minBedrooms)&&(identical(other.minBathrooms, minBathrooms) || other.minBathrooms == minBathrooms)&&(identical(other.verifiedOnly, verifiedOnly) || other.verifiedOnly == verifiedOnly)&&(identical(other.negotiableOnly, negotiableOnly) || other.negotiableOnly == negotiableOnly)&&(identical(other.sort, sort) || other.sort == sort));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PropertySearchQuery&&(identical(other.keyword, keyword) || other.keyword == keyword)&&(identical(other.transactionType, transactionType) || other.transactionType == transactionType)&&(identical(other.category, category) || other.category == category)&&(identical(other.state, state) || other.state == state)&&(identical(other.city, city) || other.city == city)&&(identical(other.lga, lga) || other.lga == lga)&&(identical(other.minPrice, minPrice) || other.minPrice == minPrice)&&(identical(other.maxPrice, maxPrice) || other.maxPrice == maxPrice)&&(identical(other.minBedrooms, minBedrooms) || other.minBedrooms == minBedrooms)&&(identical(other.minBathrooms, minBathrooms) || other.minBathrooms == minBathrooms)&&(identical(other.verifiedOnly, verifiedOnly) || other.verifiedOnly == verifiedOnly)&&(identical(other.negotiableOnly, negotiableOnly) || other.negotiableOnly == negotiableOnly)&&(identical(other.sort, sort) || other.sort == sort));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,keyword,transactionType,category,state,city,minPrice,maxPrice,minBedrooms,minBathrooms,verifiedOnly,negotiableOnly,sort);
+    return Object.hash(runtimeType,keyword,transactionType,category,state,city,lga,minPrice,maxPrice,minBedrooms,minBathrooms,verifiedOnly,negotiableOnly,sort);
 }
 
 @override
 String toString() {
-    return 'PropertySearchQuery(keyword: $keyword, transactionType: $transactionType, category: $category, state: $state, city: $city, minPrice: $minPrice, maxPrice: $maxPrice, minBedrooms: $minBedrooms, minBathrooms: $minBathrooms, verifiedOnly: $verifiedOnly, negotiableOnly: $negotiableOnly, sort: $sort)';
+    return 'PropertySearchQuery(keyword: $keyword, transactionType: $transactionType, category: $category, state: $state, city: $city, lga: $lga, minPrice: $minPrice, maxPrice: $maxPrice, minBedrooms: $minBedrooms, minBathrooms: $minBathrooms, verifiedOnly: $verifiedOnly, negotiableOnly: $negotiableOnly, sort: $sort)';
 }
 
 
@@ -271,7 +275,7 @@ abstract mixin class _$PropertySearchQueryCopyWith<$Res> implements $PropertySea
   factory _$PropertySearchQueryCopyWith(_PropertySearchQuery value, $Res Function(_PropertySearchQuery) _then) = __$PropertySearchQueryCopyWithImpl;
 @override @useResult
 $Res call({
- String keyword, TransactionType? transactionType, PropertyCategory? category, String? state, String? city, double? minPrice, double? maxPrice, int? minBedrooms, int? minBathrooms, bool verifiedOnly, bool negotiableOnly, PropertySort sort
+ String keyword, TransactionType? transactionType, PropertyCategory? category, String? state, String? city, String? lga, double? minPrice, double? maxPrice, int? minBedrooms, int? minBathrooms, bool verifiedOnly, bool negotiableOnly, PropertySort sort
 });
 
 
@@ -288,13 +292,14 @@ class __$PropertySearchQueryCopyWithImpl<$Res>
 
 /// Create a copy of PropertySearchQuery
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? keyword = null,Object? transactionType = freezed,Object? category = freezed,Object? state = freezed,Object? city = freezed,Object? minPrice = freezed,Object? maxPrice = freezed,Object? minBedrooms = freezed,Object? minBathrooms = freezed,Object? verifiedOnly = null,Object? negotiableOnly = null,Object? sort = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? keyword = null,Object? transactionType = freezed,Object? category = freezed,Object? state = freezed,Object? city = freezed,Object? lga = freezed,Object? minPrice = freezed,Object? maxPrice = freezed,Object? minBedrooms = freezed,Object? minBathrooms = freezed,Object? verifiedOnly = null,Object? negotiableOnly = null,Object? sort = null,}) {
   return _then(_PropertySearchQuery(
 keyword: null == keyword ? _self.keyword : keyword // ignore: cast_nullable_to_non_nullable
 as String,transactionType: freezed == transactionType ? _self.transactionType : transactionType // ignore: cast_nullable_to_non_nullable
 as TransactionType?,category: freezed == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as PropertyCategory?,state: freezed == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
 as String?,city: freezed == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
+as String?,lga: freezed == lga ? _self.lga : lga // ignore: cast_nullable_to_non_nullable
 as String?,minPrice: freezed == minPrice ? _self.minPrice : minPrice // ignore: cast_nullable_to_non_nullable
 as double?,maxPrice: freezed == maxPrice ? _self.maxPrice : maxPrice // ignore: cast_nullable_to_non_nullable
 as double?,minBedrooms: freezed == minBedrooms ? _self.minBedrooms : minBedrooms // ignore: cast_nullable_to_non_nullable

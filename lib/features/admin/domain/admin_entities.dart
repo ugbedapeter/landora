@@ -211,3 +211,98 @@ class AdminTaskCounts {
       paidRequestsToReview +
       reportsToReview;
 }
+
+/// Who an announcement goes to. Admins and suspended accounts never get
+/// one.
+enum AnnouncementAudience {
+  everyone('Everyone'),
+  customers('Customers'),
+  agents('Agents');
+
+  const AnnouncementAudience(this.label);
+  final String label;
+
+  static AnnouncementAudience fromName(Object? name) => values.firstWhere(
+    (a) => a.name == name,
+    orElse: () => AnnouncementAudience.everyone,
+  );
+}
+
+/// Where tapping an announcement leads. A fixed list, so every link is a
+/// real screen in the app.
+enum AnnouncementLink {
+  none(null, 'Nothing (just the message)'),
+  home('/', 'Home'),
+  explore('/properties', 'Explore listings'),
+  saved('/saved', 'Saved listings'),
+  help('/help', 'Help centre'),
+  safety('/safety', 'Safety tips'),
+  agentDashboard('/agent', 'Agent dashboard', agentsOnly: true),
+  newListing('/agent/listings/new', 'Add a listing', agentsOnly: true),
+  promotions('/agent/promotions', 'Boost a listing', agentsOnly: true),
+  verification('/agent/verification', 'Get verified', agentsOnly: true);
+
+  const AnnouncementLink(this.route, this.label, {this.agentsOnly = false});
+  final String? route;
+  final String label;
+
+  /// Screens only agents can open.
+  final bool agentsOnly;
+
+  static List<AnnouncementLink> forAudience(AnnouncementAudience a) => [
+    for (final l in values)
+      if (!l.agentsOnly || a == AnnouncementAudience.agents) l,
+  ];
+
+  static AnnouncementLink fromRoute(String? route) => values.firstWhere(
+    (l) => l.route == route,
+    orElse: () => AnnouncementLink.none,
+  );
+}
+
+/// How many people an announcement reached.
+class AnnouncementResult {
+  const AnnouncementResult({required this.recipients, required this.phones});
+
+  /// Accounts that got it in their notifications.
+  final int recipients;
+
+  /// Of those, accounts with the Android app registered for pushes.
+  final int phones;
+
+  factory AnnouncementResult.fromJson(Map<String, dynamic> j) =>
+      AnnouncementResult(
+        recipients: _int(j['recipients']),
+        phones: _int(j['phones']),
+      );
+}
+
+/// A sent announcement, from the admin audit log.
+class Announcement {
+  const Announcement({
+    required this.audience,
+    required this.title,
+    required this.body,
+    required this.result,
+    required this.sentAt,
+    this.route,
+  });
+
+  final AnnouncementAudience audience;
+  final String title;
+  final String body;
+  final String? route;
+  final AnnouncementResult result;
+  final DateTime sentAt;
+
+  /// [details] is the audit log entry's details; [sentAt] its time.
+  factory Announcement.fromLog(Map<String, dynamic> details, DateTime sentAt) =>
+      Announcement(
+        audience: AnnouncementAudience.fromName(details['audience']),
+        title: details['title'] as String? ?? '',
+        body: details['body'] as String? ?? '',
+        route: details['route'] as String?,
+        result: AnnouncementResult.fromJson(details),
+        sentAt: sentAt,
+      );
+}

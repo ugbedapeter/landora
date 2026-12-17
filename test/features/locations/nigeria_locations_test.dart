@@ -72,6 +72,18 @@ void main() {
     }
   });
 
+  test('every state offers a useful list of cities and areas', () {
+    for (final s in nigerianStates) {
+      expect(s.cities.first, s.capital, reason: '${s.name}: capital first');
+      expect(s.cities.length, greaterThanOrEqualTo(8), reason: s.name);
+      expect(
+        s.cities.map((c) => c.toLowerCase()).toSet(),
+        hasLength(s.cities.length),
+        reason: '${s.name} has duplicate cities',
+      );
+    }
+  });
+
   test('lookups are case and space insensitive', () {
     expect(repo.stateNamed('lagos')?.name, 'Lagos');
     expect(repo.stateNamed('  akwa ibom ')?.name, 'Akwa Ibom');

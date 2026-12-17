@@ -84,6 +84,19 @@ abstract interface class AdminRepository {
 
   Future<PlatformSettings> settings();
   Future<PlatformSettings> saveSettings(PlatformSettings settings);
+
+  /// Sends a notification to every active account in [audience]: it shows
+  /// in their notifications and, on Android, as a push. Not emailed. The
+  /// same title can't go to the same audience twice within 10 minutes.
+  Future<AnnouncementResult> sendAnnouncement({
+    required AnnouncementAudience audience,
+    required String title,
+    required String body,
+    AnnouncementLink link = AnnouncementLink.none,
+  });
+
+  /// Recently sent announcements, newest first.
+  Future<List<Announcement>> announcements();
 }
 
 /// Statuses an admin can set by hand.
@@ -148,4 +161,30 @@ abstract final class AdminValidator {
 
   static String? announcement(String? v) =>
       (v?.trim().length ?? 0) > 200 ? 'Keep it under 200 characters' : null;
+
+  /// Push announcement title (matches admin_send_announcement()).
+  static String? announcementTitle(String? v) {
+    final t = v?.trim() ?? '';
+    if (t.length < 3 || t.length > 80) return 'Use 3–80 characters';
+    return null;
+  }
+
+  static String? announcementBody(String? v) {
+    final t = v?.trim() ?? '';
+    if (t.isEmpty) return 'Write a message';
+    if (t.length > 300) return 'Keep it under 300 characters';
+    return null;
+  }
+
+  static List<String> announcementErrors({
+    required AnnouncementAudience audience,
+    required String title,
+    required String body,
+    required AnnouncementLink link,
+  }) => [
+    ?announcementTitle(title),
+    ?announcementBody(body),
+    if (link.agentsOnly && audience != AnnouncementAudience.agents)
+      'That screen is only for agents',
+  ];
 }

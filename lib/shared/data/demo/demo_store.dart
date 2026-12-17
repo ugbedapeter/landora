@@ -90,6 +90,14 @@ class DemoStore {
   final List<ListingPromotion> promotions = [];
   final List<AdApplication> adApplications = [];
 
+  /// Email preferences by user id, as `email_preferences` rows
+  /// (`{"messages": true, …}`). No row means everything on.
+  final Map<String, Map<String, dynamic>> emailPreferences = {};
+
+  /// Announcements sent from the admin console, newest first, shaped like
+  /// their admin_audit_log details (plus 'sent_at').
+  final List<Map<String, Object?>> announcementLog = [];
+
   /// View counts by listing or advertisement id (`listing_stats`,
   /// `advert_stats`).
   final Map<String, int> views = {};

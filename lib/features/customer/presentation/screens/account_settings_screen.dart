@@ -7,6 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/motion.dart';
 import '../../../../core/widgets/responsive_layout.dart';
 import '../../../authentication/providers/auth_providers.dart';
+import '../../../notifications/presentation/widgets/email_preferences_section.dart';
 import '../../../../core/widgets/theme_selector.dart';
 import '../widgets/account_widgets.dart';
 import 'account_screen.dart';
@@ -40,6 +41,11 @@ class AccountSettingsScreen extends ConsumerWidget {
                 ),
               ),
               if (user != null) ...[
+                const SizedBox(height: AppSpacing.xl),
+                Reveal(
+                  delay: const Duration(milliseconds: 60),
+                  child: EmailPreferencesSection(user: user),
+                ),
                 const SizedBox(height: AppSpacing.xl),
                 const Reveal(
                   delay: Duration(milliseconds: 90),

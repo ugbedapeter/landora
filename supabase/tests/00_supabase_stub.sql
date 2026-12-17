@@ -26,6 +26,7 @@ create table auth.users (
   email               text unique,
   raw_app_meta_data   jsonb not null default '{}',
   raw_user_meta_data  jsonb not null default '{}',
+  email_confirmed_at  timestamptz,
   banned_until        timestamptz,
   created_at          timestamptz not null default now()
 );
